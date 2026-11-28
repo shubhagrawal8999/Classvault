@@ -1,30 +1,43 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  ArrowLeft,
+  ArrowRight,
+  BookmarkCheck,
   BookOpen,
   Download,
   Moon,
-  Search,
   Sun,
   X,
 } from 'lucide-react'
 import { renderAsync } from 'docx-preview'
-import { subjects, type Question, type Subject, type Unit } from './mockData'
+import { subjects, type Note, type Question, type Subject } from './content'
 
 type Theme = 'light' | 'dark'
 type Page = 'home' | 'notes' | 'questions'
-type SubjectFilter = 'all' | 'physics' | 'c-programming' | 'bee'
+type SubjectFilter = string
 
 interface SelectedMaterial {
   subject: Subject
-  unit: Unit
+  unit: Note
 }
 
 const filters: { id: SubjectFilter; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'physics', label: 'Physics' },
-  { id: 'c-programming', label: 'C Programming' },
-  { id: 'bee', label: 'BEE' },
+  ...subjects.map((subject) => ({ id: subject.id, label: subject.name })),
 ]
+
+const subjectAliases: Record<string, string> = {
+  'basic-electrical-engineering': 'bee',
+  'fundamentals-of-programming': 'c-programming',
+}
+
+function getDataSubjectId(filter: SubjectFilter) {
+  return subjectAliases[filter] ?? filter
+}
+
+function getCatalogSubjectId(subjectId: string) {
+  return Object.entries(subjectAliases).find(([, dataId]) => dataId === subjectId)?.[0] ?? subjectId
+}
 
 function getInitialTheme(): Theme {
   const savedTheme = localStorage.getItem('classvault-theme')
@@ -40,8 +53,9 @@ function getPage(): Page {
 
 function getInitialFilter(): SubjectFilter {
   const subject = new URLSearchParams(window.location.search).get('subject')
-  return filters.some((filter) => filter.id === subject)
-    ? (subject as SubjectFilter)
+  const dataSubject = subject ? getDataSubjectId(subject) : null
+  return dataSubject && filters.some((filter) => filter.id === dataSubject)
+    ? dataSubject
     : 'all'
 }
 
@@ -181,29 +195,6 @@ function MaterialReader({
   )
 }
 
-function SearchField({
-  value,
-  onChange,
-  placeholder,
-}: {
-  value: string
-  onChange: (value: string) => void
-  placeholder: string
-}) {
-  return (
-    <label className="search-field">
-      <Search size={20} aria-hidden="true" />
-      <input
-        type="search"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        aria-label="Search notes and questions"
-      />
-    </label>
-  )
-}
-
 function FilterChips({
   selected,
   onSelect,
@@ -228,126 +219,85 @@ function FilterChips({
   )
 }
 
-function HomePage() {
-  const [query, setQuery] = useState('')
-  const [showFirstVisitContent] = useState(() => localStorage.getItem('cv_seen') !== '1')
-
-  useEffect(() => {
-    localStorage.setItem('cv_seen', '1')
-  }, [])
-
-  function submitSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const search = query.trim()
-    window.location.href = search ? `/notes?q=${encodeURIComponent(search)}` : '/notes'
-  }
-
+function BackLink({ href, children }: { href: string; children: string }) {
   return (
-    <>
-      <main className="home-content">
-        <section className="hero" aria-labelledby="home-title">
-          <h1 id="home-title">Everything for the next exam. One place.</h1>
-          <p className="hero-subhead">AI/DS · Semester 1 · N division</p>
-          <form className="hero-search" onSubmit={submitSearch}>
-            <Search size={22} aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={'Search a topic — "wave optics", "pointers"'}
-              aria-label="Search a topic"
-            />
-            <button type="submit" aria-label="Search">
-              <span>Search</span>
-            </button>
-          </form>
-          <div className="hero-actions">
-            <a className="primary-button" href="/notes">Open notes</a>
-            <a className="secondary-button" href="/questions">Important questions</a>
-          </div>
+    <a className="back-link" href={href}>
+      <ArrowLeft size={17} aria-hidden="true" />
+      {children}
+    </a>
+  )
+}
+
+function getTopicCount(filter: SubjectFilter) {
+  const subject = subjects.find((item) => item.id === filter)
+  return subject?.units.filter((unit) => unit.questions.length > 0).length ?? 0
+}
+
+function HomePage() {
+  return (
+    <main className="home-content">
+      <section className="hero" aria-labelledby="home-title">
+        <p className="page-eyebrow">ClassVault · Semester 1</p>
+        <h1 id="home-title">Your study materials, in one place.</h1>
+        <p className="hero-subhead">Browse class notes and review important questions by subject.</p>
+      </section>
+
+      <div className="home-sections">
+        <section className="home-section-card notes-card" aria-labelledby="notes-card-title">
+          <div className="home-card-icon"><BookOpen size={22} aria-hidden="true" /></div>
+          <p className="card-kicker">Browse by subject</p>
+          <h2 id="notes-card-title">Notes</h2>
+          <p>Open and download notes for Physics, C Programming, and BEE.</p>
+          <a className="home-card-link" href="/notes">
+            Browse notes <ArrowRight size={17} aria-hidden="true" />
+          </a>
         </section>
-
-        {showFirstVisitContent && (
-          <div className="first-visit-content">
-            <section className="how-section" aria-labelledby="how-title">
-              <h2 id="how-title">How this helps</h2>
-              <p>Find notes and questions by subject or topic.</p>
-              <p>Review key questions with answers when you need them.</p>
-              <p>Open a unit’s notes directly from its questions.</p>
-            </section>
-
-            <section className="faq-section" aria-labelledby="faq-title">
-              <h2 id="faq-title">Frequently asked questions</h2>
-              <details>
-                <summary>Where do I find notes for a subject?</summary>
-                <p>Open notes and choose a subject filter to browse its units.</p>
-              </details>
-              <details>
-                <summary>Can I search by a topic?</summary>
-                <p>Yes. Search notes or questions by topic, unit or subject name.</p>
-              </details>
-              <details>
-                <summary>How do I download a unit?</summary>
-                <p>Use the Download button beside a unit on the notes page.</p>
-              </details>
-              <details>
-                <summary>Where can I find answers?</summary>
-                <p>Open important questions and choose Show answer on a question.</p>
-              </details>
-              <details>
-                <summary>Can I open notes from a question?</summary>
-                <p>Each question unit includes a link to its notes.</p>
-              </details>
-              <details>
-                <summary>Does dark mode stay on?</summary>
-                <p>Your theme choice is saved on this device.</p>
-              </details>
-            </section>
-          </div>
-        )}
-      </main>
-    </>
+        <section className="home-section-card important-card" aria-labelledby="important-card-title">
+          <div className="home-card-icon"><BookmarkCheck size={22} aria-hidden="true" /></div>
+          <p className="card-kicker">Practice and review</p>
+          <h2 id="important-card-title">Important questions</h2>
+          <p>Review key questions, priorities, and answers for each subject.</p>
+          <a className="home-card-link" href="/questions">
+            View questions <ArrowRight size={17} aria-hidden="true" />
+          </a>
+        </section>
+      </div>
+    </main>
   )
 }
 
 function NotesPage({
-  query,
-  setQuery,
   selectedFilter,
   setSelectedFilter,
   openMaterial,
   selectedUnit,
 }: {
-  query: string
-  setQuery: (value: string) => void
   selectedFilter: SubjectFilter
   setSelectedFilter: (filter: SubjectFilter) => void
-  openMaterial: (subject: Subject, unit: Unit) => void
+  openMaterial: (subject: Subject, unit: Note) => void
   selectedUnit: string | null
 }) {
-  const normalizedQuery = query.trim().toLowerCase()
   const visibleSubjects = useMemo(
     () =>
       subjects.flatMap((subject) => {
-        if (selectedFilter !== 'all' && subject.id !== selectedFilter) return []
-        const matchingUnits = subject.units.filter((unit) =>
-          (!selectedUnit || unit.id === selectedUnit) &&
-          `${subject.name} ${unit.title} ${unit.fileName}`.toLowerCase().includes(normalizedQuery),
+        if (selectedFilter !== 'all' && subject.id !== getDataSubjectId(selectedFilter)) return []
+        const matchingUnits = subject.notes.filter((note) =>
+          !selectedUnit || note.id === selectedUnit,
         )
         return matchingUnits.length ? [{ subject, units: matchingUnits }] : []
       }),
-    [normalizedQuery, selectedFilter, selectedUnit],
+    [selectedFilter, selectedUnit],
   )
 
   return (
     <main className="content-page">
+      <BackLink href="/">Back to home</BackLink>
       <div className="page-heading">
         <p className="page-eyebrow">Study materials</p>
         <h1>Notes</h1>
-        <p>Browse notes by subject or find a unit by name.</p>
+        <p>Choose a subject to open or download its notes.</p>
       </div>
       <div className="page-tools">
-        <SearchField value={query} onChange={setQuery} placeholder="Search notes" />
         <FilterChips selected={selectedFilter} onSelect={setSelectedFilter} />
       </div>
       <div className="group-list">
@@ -362,13 +312,15 @@ function NotesPage({
                 <article className="notes-unit-row" key={unit.id}>
                   <div className="unit-details">
                     <h3>{unit.title}</h3>
-                    <span>{unit.pageCount} pages</span>
-                    <a
-                      className="unit-cross-link"
-                      href={`/questions?subject=${encodeURIComponent(subject.id)}&unit=${encodeURIComponent(unit.id)}`}
-                    >
-                      Questions from this unit <span aria-hidden="true">→</span>
-                    </a>
+                    {unit.pageCount && <span>{unit.pageCount} pages</span>}
+                    {unit.topicId && (
+                      <a
+                        className="unit-cross-link"
+                        href={`/questions?subject=${encodeURIComponent(getCatalogSubjectId(subject.id))}&unit=${encodeURIComponent(unit.topicId)}`}
+                      >
+                        Questions from this unit <span aria-hidden="true">→</span>
+                      </a>
+                    )}
                   </div>
                   <div className="unit-actions">
                     <button className="small-primary-button" type="button" onClick={() => openMaterial(subject, unit)}>
@@ -389,7 +341,11 @@ function NotesPage({
           </section>
         ))}
         {visibleSubjects.length === 0 && (
-          <p className="empty-state" role="status">No notes match this search.</p>
+          <p className="empty-state" role="status">
+            {selectedFilter !== 'all'
+              ? 'No notes are available for this subject yet.'
+              : 'No notes are available for this selection.'}
+          </p>
         )}
       </div>
     </main>
@@ -426,84 +382,110 @@ function PriorityDots({ priority }: { priority: Question['priority'] }) {
 }
 
 function QuestionsPage({
-  query,
-  setQuery,
   selectedFilter,
-  setSelectedFilter,
   selectedUnit,
 }: {
-  query: string
-  setQuery: (value: string) => void
   selectedFilter: SubjectFilter
-  setSelectedFilter: (filter: SubjectFilter) => void
   selectedUnit: string | null
 }) {
-  const normalizedQuery = query.trim().toLowerCase()
   const visibleSubjects = useMemo(
     () =>
       subjects.flatMap((subject) => {
-        if (selectedFilter !== 'all' && subject.id !== selectedFilter) return []
+        if (selectedFilter !== 'all' && subject.id !== getDataSubjectId(selectedFilter)) return []
         let units = subject.units
         if (selectedUnit) units = units.filter((unit) => unit.id === selectedUnit)
-        const matchingUnits = units.flatMap((unit) => {
-          const questions = unit.questions.filter((question) =>
-            `${subject.name} ${unit.title} ${question.text} ${question.answer}`.toLowerCase().includes(normalizedQuery),
-          )
-          return questions.length ? [{ ...unit, questions }] : []
-        })
+        const matchingUnits = units.filter((unit) => unit.questions.length > 0)
         return matchingUnits.length ? [{ subject, units: matchingUnits }] : []
       }),
-    [normalizedQuery, selectedFilter, selectedUnit],
+    [selectedFilter, selectedUnit],
   )
+  const selectedSubjectName = subjects.find((subject) => subject.id === selectedFilter)?.name
 
   return (
     <main className="content-page">
+      <BackLink href={selectedFilter === 'all' ? '/' : '/questions'}>
+        {selectedFilter === 'all' ? 'Back to home' : 'All subjects'}
+      </BackLink>
       <div className="page-heading">
         <p className="page-eyebrow">Practice and review</p>
-        <h1>Important questions</h1>
-        <p>Questions are grouped by subject and unit. Answers stay hidden until you open them.</p>
+        <h1>{selectedSubjectName ?? 'Important questions'}</h1>
+        <p>
+          {selectedFilter === 'all'
+            ? 'Choose a subject to view important questions by topic.'
+            : 'Important questions grouped by topic. Answers stay hidden until you open them.'}
+        </p>
       </div>
-      <div className="page-tools">
-        <SearchField value={query} onChange={setQuery} placeholder="Search questions" />
-        <FilterChips selected={selectedFilter} onSelect={setSelectedFilter} />
-      </div>
-      <div className="group-list">
-        {visibleSubjects.map(({ subject, units }) => (
-          <section className="subject-group" key={subject.id} aria-labelledby={`questions-${subject.id}`}>
-            <div className="group-heading">
-              <h2 id={`questions-${subject.id}`}>{subject.name}</h2>
-            </div>
-            {units.map((unit) => (
-              <section className="question-unit" key={unit.id} aria-labelledby={`unit-${unit.id}`}>
-                <h3 id={`unit-${unit.id}`}>{unit.title}</h3>
-                <div className="question-list">
-                  {unit.questions.map((question) => (
-                    <article className="question-row" key={question.id}>
-                      <PriorityDots priority={question.priority} />
-                      <div className="question-content">
-                        <p className="question-text">{question.text}</p>
-                        <span className="question-marks">{question.marks} {question.marks === 1 ? 'mark' : 'marks'}</span>
-                        <AnswerToggle question={question} />
-                      </div>
-                    </article>
-                  ))}
-                </div>
-                <a
-                  className="unit-cross-link notes-cross-link"
-                  href={`/notes?subject=${encodeURIComponent(subject.id)}&unit=${encodeURIComponent(unit.id)}`}
-                >
-                  Read the notes for this unit <span aria-hidden="true">→</span>
-                </a>
+      {selectedFilter === 'all' ? (
+        <div className="subject-choice-list" aria-label="Subjects">
+          {filters.filter((filter) => filter.id !== 'all').map((filter) => {
+            const topicCount = getTopicCount(filter.id)
+            return (
+              <a
+                className="subject-choice-card"
+                href={`/questions?subject=${encodeURIComponent(filter.id)}`}
+                key={filter.id}
+              >
+                <span className="subject-choice-copy">
+                  <span className="subject-choice-name">{filter.label}</span>
+                  <span className="subject-choice-meta">
+                    {topicCount > 0
+                      ? `${topicCount} ${topicCount === 1 ? 'topic' : 'topics'}`
+                      : 'Questions coming soon'}
+                  </span>
+                </span>
+                <ArrowRight size={19} aria-hidden="true" />
+              </a>
+            )
+          })}
+        </div>
+      ) : (
+        <>
+          <h2 className="topics-heading">Topics</h2>
+          <div className="group-list">
+            {visibleSubjects.map(({ subject, units }) => (
+              <section className="subject-group" key={subject.id}>
+                {units.map((unit) => (
+                  <details className="question-unit" key={unit.id}>
+                    <summary className="topic-summary">
+                      <span>{unit.title}</span>
+                      <span className="topic-question-count">
+                        {unit.questions.length} {unit.questions.length === 1 ? 'question' : 'questions'}
+                      </span>
+                    </summary>
+                    <div className="question-list">
+                      {unit.questions.map((question) => (
+                        <article className="question-row" key={question.id}>
+                          <PriorityDots priority={question.priority} />
+                          <div className="question-content">
+                            <p className="question-text">{question.text}</p>
+                            <span className="question-marks">{question.marks} {question.marks === 1 ? 'mark' : 'marks'}</span>
+                            <AnswerToggle question={question} />
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                    {unit.noteId && (
+                      <a
+                        className="unit-cross-link notes-cross-link"
+                        href={`/notes?subject=${encodeURIComponent(getCatalogSubjectId(subject.id))}&unit=${encodeURIComponent(unit.noteId)}`}
+                      >
+                        Read the notes for this topic <span aria-hidden="true">→</span>
+                      </a>
+                    )}
+                  </details>
+                ))}
               </section>
             ))}
-          </section>
-        ))}
-        {visibleSubjects.length === 0 && (
-          <p className="empty-state" role="status">
-            {selectedUnit ? 'No questions match this unit and search.' : 'No questions match this search.'}
-          </p>
-        )}
-      </div>
+            {visibleSubjects.length === 0 && (
+              <p className="empty-state" role="status">
+                {selectedUnit
+                  ? 'No questions are available for this topic.'
+                  : 'No important questions are available for this subject yet.'}
+              </p>
+            )}
+          </div>
+        </>
+      )}
     </main>
   )
 }
@@ -511,7 +493,6 @@ function QuestionsPage({
 function App() {
   const page = getPage()
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
-  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '')
   const [selectedFilter, setSelectedFilter] = useState<SubjectFilter>(getInitialFilter)
   const [selectedMaterial, setSelectedMaterial] = useState<SelectedMaterial | null>(null)
   const selectedUnit = new URLSearchParams(window.location.search).get('unit')
@@ -521,7 +502,7 @@ function App() {
     localStorage.setItem('classvault-theme', theme)
     document.querySelector('meta[name="theme-color"]')?.setAttribute(
       'content',
-      theme === 'dark' ? '#292521' : '#f7f4ee',
+      theme === 'dark' ? '#17241f' : '#f3f6f2',
     )
   }, [theme])
 
@@ -551,8 +532,6 @@ function App() {
       {page === 'home' && <HomePage />}
       {page === 'notes' && (
         <NotesPage
-          query={query}
-          setQuery={setQuery}
           selectedFilter={selectedFilter}
           setSelectedFilter={setSelectedFilter}
           openMaterial={(subject, unit) => setSelectedMaterial({ subject, unit })}
@@ -561,10 +540,7 @@ function App() {
       )}
       {page === 'questions' && (
         <QuestionsPage
-          query={query}
-          setQuery={setQuery}
           selectedFilter={selectedFilter}
-          setSelectedFilter={setSelectedFilter}
           selectedUnit={selectedUnit}
         />
       )}

@@ -9,14 +9,22 @@ export interface Question {
 export interface Unit {
   id: string
   title: string
-  fileName: string
-  pageCount: number
+  noteId?: string
   questions: Question[]
+}
+
+export interface Note {
+  id: string
+  title: string
+  fileName: string
+  pageCount?: number
+  topicId?: string
 }
 
 export interface Subject {
   id: string
   name: string
+  notes: Note[]
   units: Unit[]
 }
 
@@ -24,12 +32,33 @@ export const subjects: Subject[] = [
   {
     id: 'physics',
     name: 'Physics',
+    notes: [
+      {
+        id: 'wave-optics-notes',
+        title: 'Unit 1: Wave Optics',
+        fileName: 'unit1- wave optics (1).pdf',
+        pageCount: 18,
+        topicId: 'wave-optics',
+      },
+      {
+        id: 'wave-optics-continued-notes',
+        title: 'Unit 1: Wave Optics (continued)',
+        fileName: 'unit 1 (continue) (1).pdf',
+        topicId: 'wave-optics',
+      },
+      {
+        id: 'laser-notes',
+        title: 'Unit 2: Laser',
+        fileName: 'Unit 2 - Laser (1).pdf',
+        pageCount: 14,
+        topicId: 'laser',
+      },
+    ],
     units: [
       {
         id: 'wave-optics',
         title: 'Unit 1: Wave optics',
-        fileName: 'unit1- wave optics (1).pdf',
-        pageCount: 18,
+        noteId: 'wave-optics-notes',
         questions: [
           {
             id: 'wavefront',
@@ -64,8 +93,7 @@ export const subjects: Subject[] = [
       {
         id: 'laser',
         title: 'Unit 2: Laser',
-        fileName: 'Unit 2 - Laser (1).pdf',
-        pageCount: 14,
+        noteId: 'laser-notes',
         questions: [
           {
             id: 'laser-properties',
@@ -102,12 +130,27 @@ export const subjects: Subject[] = [
   {
     id: 'c-programming',
     name: 'C Programming',
+    notes: [
+      {
+        id: 'programming-basics-notes',
+        title: 'Unit 1: Programming basics',
+        fileName: 'Unit 1 notes _CPC.docx.pdf',
+        pageCount: 22,
+        topicId: 'programming-basics',
+      },
+      {
+        id: 'operators-notes',
+        title: 'Unit 2: Operators',
+        fileName: 'Unit 2 Operators.docx',
+        pageCount: 16,
+        topicId: 'operators',
+      },
+    ],
     units: [
       {
         id: 'programming-basics',
         title: 'Unit 1: Programming basics',
-        fileName: 'Unit 1 notes _CPC.docx.pdf',
-        pageCount: 22,
+        noteId: 'programming-basics-notes',
         questions: [
           {
             id: 'algorithm',
@@ -142,8 +185,7 @@ export const subjects: Subject[] = [
       {
         id: 'operators',
         title: 'Unit 2: Operators',
-        fileName: 'Unit 2 Operators.docx',
-        pageCount: 16,
+        noteId: 'operators-notes',
         questions: [
           {
             id: 'operator-types',
@@ -180,12 +222,19 @@ export const subjects: Subject[] = [
   {
     id: 'bee',
     name: 'BEE',
+    notes: [
+      {
+        id: 'bee-handbook',
+        title: 'BEE Handbook',
+        fileName: 'FEE-BEE Handbook - RSG - FEBTech 2026 - Circulation.pdf',
+        topicId: 'electrical-basics',
+      },
+    ],
     units: [
       {
         id: 'electrical-basics',
         title: 'Unit 1: Electrical basics',
-        fileName: 'FEE-BEE Handbook - RSG - FEBTech 2026 - Circulation.pdf',
-        pageCount: 20,
+        noteId: 'bee-handbook',
         questions: [
           {
             id: 'ohms-law',
@@ -220,8 +269,7 @@ export const subjects: Subject[] = [
       {
         id: 'dc-circuits',
         title: 'Unit 2: DC circuits',
-        fileName: 'FEE-BEE Handbook - RSG - FEBTech 2026 - Circulation.pdf',
-        pageCount: 18,
+        noteId: 'bee-handbook',
         questions: [
           {
             id: 'thevenin',
@@ -254,5 +302,17 @@ export const subjects: Subject[] = [
         ],
       },
     ],
+  },
+  {
+    id: 'mathematics-1',
+    name: 'MATHEMATICS -1',
+    notes: [],
+    units: [],
+  },
+  {
+    id: 'engineering-drawing',
+    name: 'Engineering Drawing (ED)',
+    notes: [],
+    units: [],
   },
 ]
