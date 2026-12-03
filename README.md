@@ -11,32 +11,43 @@ npm run dev
 
 ## Add notes and important questions
 
-All five subjects and their study content are kept together in
-[`src/content.ts`](./src/content.ts). Each subject has a `notes` list and a
-`units` list (the topics shown in Important questions). Add content to the
-relevant subject; the Notes and Important questions pages update from this file.
+Subjects and important-question content are in [`src/content.ts`](./src/content.ts).
+For a simpler way to add notes, use the additional notes catalog below.
 
-### Add a note
+### Quick way to add a notes unit
 
-1. Put the PDF or DOCX file in `public/materials/`.
-2. Add an item to that subject's `notes` list:
+You can add notes without editing the main TypeScript catalog:
 
-   ```ts
+1. Copy the PDF or DOCX into `public/materials/`.
+2. Open [`src/additional-notes.json`](./src/additional-notes.json) and add an entry
+   under the subject's ID:
+
+   ```json
    {
-     id: 'unit-3-notes',
-     title: 'Unit 3: Example topic',
-     fileName: 'unit-3-notes.pdf',
-     pageCount: 12,
-     topicId: 'unit-3',
+     "physics": [
+       {
+         "id": "unit-3-notes",
+         "title": "Unit 3: Example topic",
+         "fileName": "unit-3-notes.pdf",
+         "pageCount": 12
+       }
+     ]
    }
    ```
 
-   `id` must be unique within the subject, and `fileName` must match the file
-   in `public/materials/`. `pageCount` and `topicId` are optional.
+   Subject IDs are `physics`, `c-programming`, `bee`, `mathematics-1`, and
+   `engineering-drawing`. Add another object to the existing array if that
+   subject already has entries. The note `id` must be unique within its subject,
+   and `fileName` must match the file in `public/materials/`. `pageCount` is
+   optional. Add `topicId` only when linking the note to an existing questions
+   topic.
 
-### Add an important-question topic
+3. Run `npm run build`, then commit and push the changes to publish them.
 
-Add a topic to that subject's `units` list and add questions to it:
+### Add important questions
+
+For question topics and answers, add a unit to the subject's `units` list in
+[`src/content.ts`](./src/content.ts):
 
 ```ts
 {

@@ -1,3 +1,5 @@
+import additionalNotes from './additional-notes.json'
+
 export interface Question {
   id: string
   text: string
@@ -10,6 +12,7 @@ export interface Unit {
   id: string
   title: string
   noteId?: string
+  resources?: { title: string; fileName: string }[]
   questions: Question[]
 }
 
@@ -125,6 +128,74 @@ export const subjects: Subject[] = [
           },
         ],
       },
+      {
+        id: 'quantum-physics',
+        title: 'Unit 3: Quantum Physics',
+        resources: [
+          {
+            title: 'Quantum Physics Revision Pack',
+            fileName: 'Quantum_Physics_Revision_Pack.pdf',
+          },
+        ],
+        questions: [
+          {
+            id: 'schrodinger-time-independent',
+            text: 'Derive the time-independent Schrödinger wave equation.',
+            marks: 10,
+            priority: 3,
+            answer: 'Start from the general wave equation, separate the wave function into spatial and time parts, and use ω = 2πν, u = νλ, de-Broglie relation λ = h/p and E = p²/2m + V. The result is −(ħ²/2m)∇²ψ + Vψ = Eψ.',
+          },
+          {
+            id: 'particle-in-rigid-box',
+            text: 'Obtain the normalized wave function and energy eigenvalues of a particle in a one-dimensional rigid box.',
+            marks: 10,
+            priority: 3,
+            answer: 'For a box 0 < x < L with V = 0 inside and V = ∞ outside, ψ(0) = ψ(L) = 0. Solving −(ħ²/2m)d²ψ/dx² = Eψ gives ψn(x) = √(2/L) sin(nπx/L) and En = n²h²/(8mL²), where n = 1, 2, 3, …',
+          },
+          {
+            id: 'de-broglie-wavelength',
+            text: 'State de-Broglie’s hypothesis and derive the wavelength of an electron accelerated through V volts.',
+            marks: 8,
+            priority: 3,
+            answer: 'Moving matter is associated with λ = h/p = h/mv. For an electron accelerated through V volts, eV = p²/2m and p = √(2meV), giving λ = h/√(2meV) = 12.27/√V Å.',
+          },
+          {
+            id: 'stm',
+            text: 'Explain the principle, construction and working of a scanning tunneling microscope. Also state its two modes.',
+            marks: 10,
+            priority: 3,
+            answer: 'An STM uses quantum tunneling through a vacuum gap of about 1 nm. A sharp conducting tip, piezoelectric scanner, bias voltage, current amplifier and feedback system maintain and measure the distance. Constant-height mode keeps tip height fixed and measures current variation; constant-current mode keeps tunneling current fixed and measures tip movement.',
+          },
+          {
+            id: 'quantum-tunneling',
+            text: 'What is quantum tunneling? Explain tunneling in α-decay.',
+            marks: 8,
+            priority: 3,
+            answer: 'A particle can penetrate a potential barrier even when its energy E is less than the barrier height V0 because the wave function decays inside but remains non-zero beyond it. In α-decay, an α-particle in the nucleus has a small probability of leaking through the Coulomb–nuclear barrier, explaining nuclear disintegration.',
+          },
+          {
+            id: 'wave-function',
+            text: 'What is a wave function? Explain the significance of ψ and |ψ|² and list the conditions for a well-behaved wave function.',
+            marks: 6,
+            priority: 3,
+            answer: 'ψ is the probability amplitude associated with matter waves. It is generally complex and has no direct observable meaning, while |ψ|² gives probability density. A well-behaved ψ must be finite, single-valued, continuous and normalizable with ∫|ψ|²dV = 1.',
+          },
+          {
+            id: 'quantum-computing',
+            text: 'Explain qubits, superposition and entanglement in quantum computing.',
+            marks: 8,
+            priority: 2,
+            answer: 'A qubit is a quantum system that can represent 0, 1 or a linear combination of both. Superposition lets n qubits represent 2n states simultaneously. Entanglement creates correlated qubit states such that measuring one particle determines the state of its correlated partner.',
+          },
+          {
+            id: 'classical-vs-quantum',
+            text: 'Compare classical and quantum computing and state applications of quantum computing.',
+            marks: 5,
+            priority: 2,
+            answer: 'Classical computers use binary 0/1 bits and transistors, while quantum computers use qubits and probabilities. Quantum systems can process superposed states and are useful in artificial intelligence, drug design, financial optimization, material science, logistics and cybersecurity.',
+          },
+        ],
+      },
     ],
   },
   {
@@ -216,6 +287,26 @@ export const subjects: Subject[] = [
             answer: 'Pre-increment (++i) increments before its value is used in the expression. Post-increment (i++) uses the current value first, then increments.',
           },
         ],
+      },
+      {
+        id: 'control-flow',
+        title: 'Unit 3: Control Flow',
+        noteId: 'control-flow-notes',
+        resources: [
+          {
+            title: 'Unit 3: Practice Program',
+            fileName: 'Unit 3_Practice program.docx',
+          },
+          {
+            title: 'Unit 3 Assignment',
+            fileName: 'Assignment_Unit 3.docx',
+          },
+          {
+            title: 'Unit 3 Practice Questions',
+            fileName: 'Practice Questions_Unit 3.docx',
+          },
+        ],
+        questions: [],
       },
     ],
   },
@@ -316,3 +407,9 @@ export const subjects: Subject[] = [
     units: [],
   },
 ]
+
+const notesBySubject: Record<string, Note[]> = additionalNotes
+
+for (const subject of subjects) {
+  subject.notes.push(...(notesBySubject[subject.id] ?? []))
+}

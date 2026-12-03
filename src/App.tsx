@@ -230,7 +230,9 @@ function BackLink({ href, children }: { href: string; children: string }) {
 
 function getTopicCount(filter: SubjectFilter) {
   const subject = subjects.find((item) => item.id === filter)
-  return subject?.units.filter((unit) => unit.questions.length > 0).length ?? 0
+  return subject?.units.filter(
+    (unit) => unit.questions.length > 0 || (unit.resources?.length ?? 0) > 0,
+  ).length ?? 0
 }
 
 function HomePage() {
@@ -384,9 +386,11 @@ function PriorityDots({ priority }: { priority: Question['priority'] }) {
 function QuestionsPage({
   selectedFilter,
   selectedUnit,
+  openMaterial,
 }: {
   selectedFilter: SubjectFilter
   selectedUnit: string | null
+  openMaterial: (subject: Subject, unit: Note) => void
 }) {
   const visibleSubjects = useMemo(
     () =>
@@ -394,7 +398,9 @@ function QuestionsPage({
         if (selectedFilter !== 'all' && subject.id !== getDataSubjectId(selectedFilter)) return []
         let units = subject.units
         if (selectedUnit) units = units.filter((unit) => unit.id === selectedUnit)
-        const matchingUnits = units.filter((unit) => unit.questions.length > 0)
+        const matchingUnits = units.filter(
+          (unit) => unit.questions.length > 0 || (unit.resources?.length ?? 0) > 0,
+        )
         return matchingUnits.length ? [{ subject, units: matchingUnits }] : []
       }),
     [selectedFilter, selectedUnit],
@@ -449,7 +455,9 @@ function QuestionsPage({
                     <summary className="topic-summary">
                       <span>{unit.title}</span>
                       <span className="topic-question-count">
-                        {unit.questions.length} {unit.questions.length === 1 ? 'question' : 'questions'}
+                        {unit.questions.length > 0
+                          ? `${unit.questions.length} ${unit.questions.length === 1 ? 'question' : 'questions'}`
+                          : `${unit.resources?.length ?? 0} ${unit.resources?.length === 1 ? 'resource' : 'resources'}`}
                       </span>
                     </summary>
                     <div className="question-list">
@@ -464,6 +472,40 @@ function QuestionsPage({
                         </article>
                       ))}
                     </div>
+                    {unit.resources && unit.resources.length > 0 && (
+                      <div className="unit-list">
+                        {unit.resources.map((resource) => (
+                          <article className="notes-unit-row" key={resource.fileName}>
+                            <div className="unit-details">
+                              <h3>{resource.title}</h3>
+                            </div>
+                            <div className="unit-actions">
+                              <button
+                                className="small-primary-button"
+                                type="button"
+                                onClick={() =>
+                                  openMaterial(subject, {
+                                    id: resource.fileName,
+                                    title: resource.title,
+                                    fileName: resource.fileName,
+                                  })
+                                }
+                              >
+                                Open
+                              </button>
+                              <a
+                                className="small-secondary-button"
+                                href={fileUrl(resource.fileName)}
+                                download={resource.fileName}
+                              >
+                                <Download size={16} aria-hidden="true" />
+                                Download
+                              </a>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
                     {unit.noteId && (
                       <a
                         className="unit-cross-link notes-cross-link"
@@ -542,6 +584,7 @@ function App() {
         <QuestionsPage
           selectedFilter={selectedFilter}
           selectedUnit={selectedUnit}
+          openMaterial={(subject, unit) => setSelectedMaterial({ subject, unit })}
         />
       )}
 
